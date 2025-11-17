@@ -1,0 +1,53 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: studio3_mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: gzare@2002
+      MYSQL_DATABASE: studio3_db
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - studio3_network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 10s
+      retries: 5
+
+  backend:
+    build: ./backend
+    container_name: studio3_backend
+    restart: always
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/studio3_db
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: gzare@2002
+    ports:
+      - "9090:9090"
+    networks:
+      - studio3_network
+
+  frontend:
+    build: ./frontend
+    container_name: studio3_frontend
+    restart: always
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"
+    networks:
+      - studio3_network
+
+volumes:
+  mysql_data:
+
+networks:
+  studio3_network:
